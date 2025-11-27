@@ -1,0 +1,236 @@
+{
+  "name": "AI Automated job Scraper",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://api.apify.com/v2/users/me",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "4765f205-f477-48ff-a9ec-f46defde64da",
+      "name": "ApifyHeaderToken",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "YRkX1Gv97FKZb0YS",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/valig~linkedin-jobs-scraper/run-sync-get-dataset-items?token={{$env.APIFY_API_TOKEN}}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"datePosted\": \"r86400\",\n    \"experienceLevel\": [\n        \"2\",\n        \"3\"\n    ],\n    \"limit\": 25,\n    \"location\": \"United states\",\n    \"title\": \"software developer\"\n}",
+        "options": {
+          "response": {
+            "response": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        624,
+        0
+      ],
+      "id": "b15c86fd-de5c-4b43-a7ec-cc39df1b36af",
+      "name": "LinkedinJobScraper"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Clean text helper\nconst clean = (v) => v ? String(v).trim() : \"\";\n\n// Output array\nconst cleanedJobs = [];\nconst seen = new Set();\n\nfor (const item of $input.all()) {\n  const j = item.json;\n\n  const originalTitle = clean(j.title);\n\n  // Skip duplicates by title\n  if (seen.has(originalTitle)) continue;\n  seen.add(originalTitle);\n\n  // Google Sheets HYPERLINK formula (single line)\n  const clickableTitle =\n    `=HYPERLINK(\"${j.url}\",\"${originalTitle}\")`;\nconsole.log(clickableTitle)\n  cleanedJobs.push({\n    json: {\n      title: clickableTitle,\n      company: clean(j.companyName),\n      location: clean(j.location),\n      scrapedAt: j.dateScraped || new Date().toISOString(),\n      experience: clean(j.experienceLevel),\n    }\n  });\n}\n\nreturn cleanedJobs;\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "0d152306-b8fc-481c-a03c-5b7bfc9a6972",
+      "name": "Filters & Clean Jobs",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1yt01PWMVFd_Dcv1uNtOZ4JuoHYBlUFmMbDd29KyD924",
+          "mode": "list",
+          "cachedResultName": "Job_Tracker",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yt01PWMVFd_Dcv1uNtOZ4JuoHYBlUFmMbDd29KyD924/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1yt01PWMVFd_Dcv1uNtOZ4JuoHYBlUFmMbDd29KyD924/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title ": "={{ $json.title }}",
+            "Experience": "={{ $json.experience }}",
+            "ScrapedAt": "={{ $json.scrapedAt }}",
+            "Location": "={{ $json.location }}",
+            "Company": "={{ $json.company }}"
+          },
+          "matchingColumns": [
+            "Title "
+          ],
+          "schema": [
+            {
+              "id": "Title ",
+              "displayName": "Title ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ScrapedAt",
+              "displayName": "ScrapedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Experience",
+              "displayName": "Experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {
+          "cellFormat": "=USER_ENTERED"
+        }
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1504,
+        0
+      ],
+      "id": "2bff27ae-8683-41c1-b43f-d4884ae5883d",
+      "name": "Append or update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3KgKrvrP5cVJMT9i",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "f3bc7dd4-de0b-46b8-a2f7-3036789969b5",
+      "name": "When clicking ‘Execute workflow’"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "ApifyHeaderToken": {
+      "main": [
+        [
+          {
+            "node": "LinkedinJobScraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedinJobScraper": {
+      "main": [
+        [
+          {
+            "node": "Filters & Clean Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filters & Clean Jobs": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "ApifyHeaderToken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3225dfcc-d3d0-4872-9840-340dcf999b08",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f1784330d6bd6bf6e91aa4e9c94f55d306ae6c550b9f6fb0bc2d95e50c9f238d"
+  },
+  "id": "5BG0gVo8GDRmA7Bj",
+  "tags": []
+}

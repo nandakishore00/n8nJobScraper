@@ -1,0 +1,27 @@
+# n8n dangerous folders
+n8n_data/
+data/
+binaryData/
+files/
+nodes/
+config/
+ssh/
+tmp/
+
+# Database files
+*.sqlite
+*.db
+*.sqlite-wal
+*.sqlite-shm
+
+# Credentials
+.env
+.env.*
+.env.local
+
+# Logs
+*.log
+*.journal
+
+# Docker junk
+docker-data/
